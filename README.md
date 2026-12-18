@@ -1,46 +1,96 @@
 # Landing gear drop test model (MATLAB / Simulink)
 
-A two-mass model of an oleo-pneumatic main landing gear in a drop test, built in Simulink and verified against an independent MATLAB time-stepping reference.
+A two-mass model of an oleo-pneumatic main landing gear in a drop test, built in Simulink with a Stateflow strut lock. It predicts the ground load and strut stroke for a given sink rate, and is verified against a separate MATLAB time-stepping reference.
 
-> **Illustrative parameters.** Values represent a generic 65 t narrowbody main gear chosen for realistic behaviour. They are not data for any real aircraft.
+> **Illustrative parameters.** Values represent a generic 65 t narrowbody main gear chosen for realistic behaviour. They are not data for any real aircraft, and the model has not been compared with drop-test measurements.
+
+![Simulink ground reaction against the MATLAB reference at 10 ft/s](figures/simulink_vs_reference.png)
+
+*Ground reaction at 10 ft/s (3.05 m/s): Simulink model against the MATLAB reference.*
 
 ## Status
 | Milestone | Content | Status |
 | --- | --- | --- |
-| M1 | Drop test model, Stateflow strut lock, verification | In progress |
+| M1 | Drop test model, Stateflow strut lock, verification | Complete |
 | M2 | Metering pin optimisation (`fmincon`) | Planned |
 | M3 | Load sweep and surrogate model (`fitrgp`) | Planned |
 | M4 | Hard-landing assessment demo | Planned |
 
 ## Model
-- Sprung and unsprung masses joined by the shock strut; tyre spring below.
-- Strut force: polytropic gas spring + orifice oil damping (separate recoil orifice) + seal friction.
-- Lift equals the gear's weight share during impact (CS-25 landing assumption).
-- Strut locked until the transmitted force exceeds the gas preload (Stateflow one-way latch).
+Two masses, the aircraft's share above the strut and the wheels below it, are joined by the shock strut, with the tyre underneath.
 
-Equations, assumptions, parameters and checks: [`docs/m1_spec.md`](docs/m1_spec.md).
+- **Strut force:** polytropic gas spring + orifice oil damping (smaller recoil orifice on extension) + seal friction.
+- **Tyre:** linear spring with small damping; it can only push, and only when on the ground.
+- **Strut lock:** the strut stays at full extension until the force it must carry exceeds the gas preload (about 75 kN). At 10 ft/s this happens about 6 ms after touchdown.
 
-## Reference results (MATLAB reference, `run_m1_checks`)
+![Top level of the Simulink model](figures/drop_test_m1.png)
+
+*Top level: states → forces → lock decision → accelerations → states.*
+
+| States: four integrators, stroke and stroke speed | Strut lock: one-way Stateflow latch |
+| --- | --- |
+| ![States subsystem](figures/drop_test_m1_States.png) | ![StrutLock chart](figures/drop_test_m1_Lock_StrutLock.png) |
+
+### Main assumptions
+| Assumption | Effect |
+| --- | --- |
+| Lift equals the gear's weight share throughout (CS-25 landing assumption) | The gear only absorbs the landing energy. The strut re-extends at the end instead of settling under the aircraft's weight |
+| Vertical motion only | No spin-up drag, spring-back or aircraft pitch |
+| Constant orifice, no metering pin | Addressed in M2 |
+| Linear tyre, constant polytropic index (1.35), rigid airframe | Simplifications of real behaviour |
+| 6 ft/s case uses the landing mass | CS 25.473 pairs 6 ft/s with the design take-off mass; planned for M3 |
+
+Full equations, assumptions and parameters: [`docs/m1_spec.md`](docs/m1_spec.md).
+
+## Results
+MATLAB reference at the three design sink rates:
+
 | Case | Peak ground force | Reaction factor | Max stroke | Max tyre deflection | Efficiency | Energy balance |
 | --- | --- | --- | --- | --- | --- | --- |
 | 6 ft/s (1.83 m/s) | 241 kN | 0.76 | 0.226 m | 0.060 m | 0.91 | 1.000 |
-| 10 ft/s (3.05 m/s) | 444 kN | 1.39 | 0.325 m | 0.111 m | 0.89 | 1.000 |
-| 12 ft/s (3.66 m/s) | 588 kN | 1.84 | 0.353 m | 0.147 m | 0.84 | 1.000 |
+| 10 ft/s (3.05 m/s), limit | 444 kN | 1.39 | 0.325 m | 0.111 m | 0.89 | 1.000 |
+| 12 ft/s (3.66 m/s), reserve | 588 kN | 1.84 | 0.353 m | 0.147 m | 0.84 | 1.000 |
 
-Simulink against reference: *to be added when Check 6 passes.*
+The reaction factor is the peak ground force divided by the static load on the gear (319 kN). The stroke limit is 0.40 m and the tyre deflection limit is 0.15 m, so nothing bottoms, although the tyre is close to its limit at 12 ft/s.
+
+| Ground reaction | Strut force against stroke |
+| --- | --- |
+| ![Ground reaction against time](figures/ground_reaction.png) | ![Strut force against stroke](figures/force_stroke.png) |
+
+The first hump in the ground reaction is mainly oil damping, when the strut is closing fastest. The second is mainly the gas spring, near maximum stroke. At 12 ft/s the second hump is the higher one. The flat line at about −5 kN in the force-stroke plot is the strut carrying the 500 kg of wheels and axle after the tyre leaves the ground.
+
+## Verification
+| Check | Result |
+| --- | --- |
+| Static stroke, parked | 0.344 m of 0.40 m |
+| Equivalent free-drop height at 10 ft/s | 0.474 m |
+| Energy balance, all three sink rates | 1.000 |
+| No bottoming at 6 and 10 ft/s | Met |
+| Reaction factor at 10 ft/s between 1.3 and 2.5 | 1.39 |
+| Simulink against reference at 10 ft/s (within 1%) | Passed: peak force +0.00%, max stroke −0.00% |
+
+**What the Simulink comparison does and does not show.** The two models use different solvers (variable-step `ode45` in Simulink, fixed-step semi-implicit Euler in the reference), so agreement supports the integration, the lock switching and the wiring. They share the same force-law files, so it does not check those independently; the energy balance and the static checks give separate support. None of these checks show that the model matches a real landing gear, which would need drop-test data.
 
 ## How to run
-1. MATLAB R2023a or later with Simulink and Stateflow.
-2. Open this folder in MATLAB and run `run_m1_checks`.
+1. MATLAB with Simulink and Stateflow. Built and tested in R2026b; `drop_test_m1.slx` may not open in earlier releases.
+2. Open this folder in MATLAB and run `run_m1_checks`. It prints the results, draws the plots and compares the Simulink model with the reference.
+
+To run the Simulink model at another sink rate, set `V` in m/s first, for example `V = 1.83;`. Use `clear V` to return to the 10 ft/s default.
 
 ## Files
 | File | Purpose |
 | --- | --- |
+| `drop_test_m1.slx` | Simulink model |
+| `run_m1_checks.m` | Checks, results table, plots, Simulink comparison |
 | `gear_params.m` | Parameters (SI) |
 | `gas_force.m`, `oil_force.m`, `tyre_force.m` | Force laws |
 | `drop_reference.m` | MATLAB reference model |
-| `run_m1_checks.m` | Checks, results table, plots, Simulink comparison |
-| `drop_test_m1.slx` | Simulink model |
+| `my_drop.m`, `my_drop_b.m`, `my_drop_c.m` | Step-by-step derivation: tyre only, then two masses with the strut, then the strut lock |
+| `docs/m1_spec.md` | Model description |
+| `figures/` | Plots and model screenshots |
+
+## Use of AI
+The initial MATLAB reference, force-law functions, check script and documentation were written with AI assistance. I then worked through the equations in my own time-stepping scripts (`my_drop*.m`) and built the Simulink model myself, with AI used for guidance and review.
 
 ## Author
 Ben Pang. MSc Aerospace Vehicle Design, Cranfield University.
