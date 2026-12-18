@@ -1,0 +1,23 @@
+# MATLAB
+*.asv
+*.autosave
+*.m~
+*.mat
+*.mex*
+codegen/
+resources/project/*.xml.bak
+
+# Simulink build and cache files
+slprj/
+*.slxc
+*.slx.r20*
+*.mdl.r20*
+*_ert_rtw/
+*_grt_rtw/
+*_raccel_rtw/
+sccprj/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
