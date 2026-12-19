@@ -12,7 +12,7 @@ A two-mass model of an oleo-pneumatic main landing gear in a drop test, built in
 | Milestone | Content | Status |
 | --- | --- | --- |
 | M1 | Drop test model, Stateflow strut lock, verification | Complete |
-| M2 | Metering pin optimisation (`fmincon`) | In progress: optimised in MATLAB, Simulink version to follow |
+| M2 | Metering pin optimisation (`fmincon`) | Complete |
 | M3 | Load sweep and surrogate model (`fitrgp`) | Planned |
 | M4 | Hard-landing assessment demo | Planned |
 
@@ -71,8 +71,14 @@ The first hump in the ground reaction is mainly oil damping, when the strut is c
 
 **What the Simulink comparison does and does not show.** The two models use different solvers (variable-step `ode45` in Simulink, fixed-step semi-implicit Euler in the reference), so agreement supports the integration, the lock switching and the wiring. They share the same force-law files, so it does not check those independently; the energy balance and the static checks give separate support. None of these checks show that the model matches a real landing gear, which would need drop-test data.
 
-## Metering pin (Milestone 2, in progress)
+## Metering pin (Milestone 2)
 A metering pin varies the oil orifice along the stroke. The pin is optimised for the lowest peak ground force at 10 ft/s, with no bottoming at 12 ft/s.
+
+| Strut force against stroke at 10 ft/s | Chosen pin |
+| --- | --- |
+| ![Force-stroke loops with the fixed orifice and the chosen pin](figures/m2_force_stroke.png) | ![Orifice area against stroke](figures/m2_pin_shape.png) |
+
+The chosen pin cuts the 10 ft/s peak ground force from 444 to 421 kN (about 5%) and raises the strut efficiency from 0.89 to 0.94. It levels the two humps into one plateau: the same landing energy is absorbed at a steadier, lower force. The top is only level at 10 ft/s, the landing the pin is tuned for.
 
 | Pin | 3 ft/s | 6 ft/s | 10 ft/s | 12 ft/s |
 | --- | --- | --- | --- | --- |
@@ -85,7 +91,9 @@ A metering pin varies the oil orifice along the stroke. The pin is optimised for
 
 Optimising for 10 ft/s alone cuts that peak by about 6%, but makes gentler landings worse. Those are the loads that repeat most often and matter for fatigue. Allowing no increase at 6 ft/s still cuts the 10 ft/s peak by about 4%, although the 3 ft/s peak is still about 8% higher than with the fixed orifice.
 
-The chosen pin allows a 5% rise at 6 ft/s and lowers the 10 ft/s peak by about 5%. Its 3 ft/s peak is about 14% higher than with the fixed orifice, which would need a fatigue check in a real design.
+The chosen pin is a judgement between these cases. Its 3 ft/s peak is about 14% higher than with the fixed orifice, which would need a fatigue check in a real design.
+
+**Verification.** The Simulink model with the pin (`drop_test_m2.slx`) matches the MATLAB pin model at 6, 10 and 12 ft/s: peak force within 0.02%, and no difference in maximum stroke to two decimal places of a percent (`run_m2_checks`). As in Milestone 1, both share the gas and tyre force files and use the same oil equation, so this checks the lookup table, wiring and integration, not the physics.
 
 **Limit at 3 ft/s.** The model has no top stop, and the strut lock does not re-engage once the strut has started to close. At 3 ft/s, after about 0.65 s, the strut extends about 45 mm beyond full extension, which a real strut cannot do. This happens with both the fixed orifice and the pins. It does not affect the 3 ft/s peak, which occurs at about 0.06 s. Energy is still conserved once the gas work beyond full extension is counted, although the energy check in `run_m1_checks` does not count it. At 6, 10 and 12 ft/s the strut stays within its travel throughout the 0.8 s run.
 
@@ -97,15 +105,16 @@ Questions investigated, with results in [`docs/m2_metering_pin.md`](docs/m2_mete
 - Is a shaped pin worth it, and should different operators have different pins?
 
 ## How to run
-1. MATLAB with Simulink and Stateflow. Built and tested in R2026b; `drop_test_m1.slx` may not open in earlier releases.
+1. MATLAB with Simulink and Stateflow. Built and tested in R2026b; the `.slx` files may not open in earlier releases. The pin optimisation also needs Optimization Toolbox.
 2. Open this folder in MATLAB and run `run_m1_checks`. It prints the results, draws the plots and compares the Simulink model with the reference.
+3. Run `run_m2_checks` for the metering pin model, and `m2_results` for the comparison with the fixed orifice.
 
 To run the Simulink model at another sink rate, set `V` in m/s first, for example `V = 1.83;`. Use `clear V` to return to the 10 ft/s default.
 
 ## Files
 | File | Purpose |
 | --- | --- |
-| `drop_test_m1.slx` | Simulink model |
+| `drop_test_m1.slx`, `drop_test_m2.slx` | Simulink models: fixed orifice, and with the metering pin |
 | `run_m1_checks.m` | Checks, results table, plots, Simulink comparison |
 | `gear_params.m` | Parameters (SI) |
 | `gas_force.m`, `oil_force.m`, `tyre_force.m` | Force laws |
@@ -114,6 +123,8 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 | `oil_force_pin.m`, `drop_reference_pin.m` | Oil force and MATLAB model with a metering pin |
 | `m2_orifice_sweep.m`, `m2_pin_test.m` | Fixed orifice sizes; flat pin check and first taper |
 | `m2_optimise.m`, `limits.m`, `m2_multistart.m` | Pin optimisation, its constraints, and the starting point check |
+| `run_m2_checks.m` | Simulink pin model against the MATLAB pin model |
+| `m2_results.m`, `m2_plots.m` | Results table and figures: fixed orifice against the chosen pin |
 | `m2_tradeoff.m` | Trade-off between the 6 and 10 ft/s landings |
 | `m2_questions.m` | Number of pin points; oil and gas force at the peak |
 | `m2_pin_final.csv` | Chosen pin, as multiples of the M1 orifice area |
@@ -125,7 +136,7 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 ## Use of AI
 The initial MATLAB reference, force-law functions, check script and documentation were written with AI assistance. I then worked through the equations in my own time-stepping scripts (`my_drop*.m`) and built the Simulink model myself, with AI used for guidance and review.
 
-For Milestone 2, I wrote the pin force law and worked through the optimisation with AI guidance and partly completed script templates. `m2_tradeoff.m`, `m2_questions.m` and `docs/m2_metering_pin.md` were written by AI from questions and results in that work.
+For Milestone 2, I wrote the pin force law and worked through the optimisation with AI guidance and partly completed script templates, and built the pin into Simulink myself in the same way. `m2_tradeoff.m`, `m2_questions.m`, `m2_results.m` and `docs/m2_metering_pin.md` were written by AI from questions and results in that work.
 
 ## Author
 Ben Pang. MSc Aerospace Vehicle Design, Cranfield University.

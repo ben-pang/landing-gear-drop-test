@@ -4,7 +4,7 @@ How much can a shaped oil orifice lower the landing load, and what does it cost 
 
 > **Illustrative parameters**, as in Milestone 1. The results apply to this generic gear, these sink rates and these limits. They have not been compared with drop-test data.
 
-**Status:** the optimisation is done in MATLAB and the pin is chosen. The Simulink version is still to come.
+**Status:** complete. The pin is optimised in MATLAB, chosen, and built into the Simulink model.
 
 ## 1. Model
 
@@ -110,7 +110,30 @@ This project has no cost data, so it cannot answer that. The main considerations
 ### Should operators with gentle or hard landings have different pins?
 Probably not. Every operator sees both, every aircraft must meet the same limit landing condition, and two pins would mean two sets of testing, approval and spares. One pin that balances the cases is more practical. Different designs make more sense where the job itself differs, such as a heavier variant or rough-field operation.
 
-## 4. Checks
+## 4. Results with the chosen pin
+
+From `m2_results.m`:
+
+| Case | Orifice | Peak ground force | Reaction factor | Max stroke | Max tyre deflection | Efficiency |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6 ft/s | Fixed | 241 kN | 0.76 | 0.226 m | 0.060 m | 0.91 |
+| | Chosen pin | 253 kN | 0.79 | 0.226 m | 0.063 m | 0.88 |
+| 10 ft/s | Fixed | 444 kN | 1.39 | 0.325 m | 0.111 m | 0.89 |
+| | Chosen pin | **421 kN** | **1.32** | 0.324 m | 0.105 m | **0.94** |
+| 12 ft/s | Fixed | 588 kN | 1.84 | 0.353 m | 0.147 m | 0.84 |
+| | Chosen pin | 571 kN | 1.79 | 0.351 m | 0.143 m | 0.88 |
+
+| Strut force against stroke at 10 ft/s | Chosen pin |
+| --- | --- |
+| ![Force-stroke loops with the fixed orifice and the chosen pin](../figures/m2_force_stroke.png) | ![Orifice area against stroke](../figures/m2_pin_shape.png) |
+
+### Is the force level at every landing speed?
+No, only at 10 ft/s. The oil force depends on the orifice area and on the square of the stroke speed. The pin fixes the area at each stroke, but a different sink rate changes the speed. At 6 ft/s the peak comes early, at about 0.06 s, from the small initial orifice. At 12 ft/s it comes late, at about 0.24 s, when the gas is squeezed hardest.
+
+### How is the pin represented in Simulink?
+By a 1-D lookup table: stroke in, orifice area out. Simulink's table does not offer the `pchip` curve used in MATLAB, so the model's InitFcn evaluates that curve at 401 points, 1 mm apart, and the table interpolates linearly between them. `pchip` is used because it stays between neighbouring points, whereas a spline can overshoot to areas that were never chosen.
+
+## 5. Checks
 
 | Check | Result |
 | --- | --- |
@@ -118,11 +141,12 @@ Probably not. Every operator sees both, every aircraft must meet the same limit 
 | Energy balance, pin optimised for 10 ft/s, at 6, 10 and 12 ft/s | 1.000 |
 | Halving the time step, same pin | Peak changes by less than 0.1 kN |
 | Five optimiser starting points | All 415.6 kN |
-| Simulink with the pin against the MATLAB pin model | *To be added* |
+| Energy balance, chosen pin, at 6, 10 and 12 ft/s | 1.000 |
+| Simulink with the pin against the MATLAB pin model, at 6, 10 and 12 ft/s (`run_m2_checks.m`) | Passed: peak force +0.02%, +0.01%, −0.01%; max stroke −0.00% |
 
 The optimiser uses a coarser time step (5e-5 s) for speed. The sink-rate results from the optimised pins are recalculated with the Milestone 1 step (2e-5 s).
 
-## 5. Limitations
+## 6. Limitations
 
 - The pin is tuned to one set of illustrative parameters. Changes in mass, gas pressure or temperature are not considered; mass and gas pressure are planned for Milestone 3.
 - The pin shape has not been checked for manufacture.
