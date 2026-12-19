@@ -127,3 +127,4 @@ The optimiser uses a coarser time step (5e-5 s) for speed. The sink-rate results
 - The pin is tuned to one set of illustrative parameters. Changes in mass, gas pressure or temperature are not considered; mass and gas pressure are planned for Milestone 3.
 - The pin shape has not been checked for manufacture.
 - The recoil orifice is not optimised.
+- The model has no top stop, and the strut lock does not re-engage. At 3 ft/s, after about 0.65 s, the strut extends beyond full extension (minimum stroke −0.044 m with the fixed orifice, −0.048 m with the chosen pin). The 3 ft/s peaks occur at about 0.06 s and are not affected. The energy balance closes at 1.000 once the gas preload's work beyond full extension is counted; the Milestone 1 energy check, which does not count it, gives 1.24 to 1.27 at this sink rate. At 6, 10 and 12 ft/s the stroke stays positive throughout the 0.8 s run.

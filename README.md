@@ -87,6 +87,8 @@ Optimising for 10 ft/s alone cuts that peak by about 6%, but makes gentler landi
 
 The chosen pin allows a 5% rise at 6 ft/s and lowers the 10 ft/s peak by about 5%. Its 3 ft/s peak is about 14% higher than with the fixed orifice, which would need a fatigue check in a real design.
 
+**Limit at 3 ft/s.** The model has no top stop, and the strut lock does not re-engage once the strut has started to close. At 3 ft/s, after about 0.65 s, the strut extends about 45 mm beyond full extension, which a real strut cannot do. This happens with both the fixed orifice and the pins. It does not affect the 3 ft/s peak, which occurs at about 0.06 s. Energy is still conserved once the gas work beyond full extension is counted, although the energy check in `run_m1_checks` does not count it. At 6, 10 and 12 ft/s the strut stays within its travel throughout the 0.8 s run.
+
 Questions investigated, with results in [`docs/m2_metering_pin.md`](docs/m2_metering_pin.md):
 - Can a different fixed orifice, or a straight taper, do as well?
 - Does the optimiser find the same pin from different starting points?
