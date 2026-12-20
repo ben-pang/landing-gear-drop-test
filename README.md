@@ -13,7 +13,7 @@ A two-mass model of an oleo-pneumatic main landing gear in a drop test, built in
 | --- | --- | --- |
 | M1 | Drop test model, Stateflow strut lock, verification | Complete |
 | M2 | Metering pin optimisation (`fmincon`) | Complete |
-| M3 | Load sweep and surrogate model (`fitrgp`) | Planned |
+| M3 | Load sweep and surrogate model (`fitrgp`) | Complete |
 | M4 | Hard-landing assessment demo | Planned |
 
 ## Model
@@ -38,7 +38,7 @@ Two masses, the aircraft's share above the strut and the wheels below it, are jo
 | Vertical motion only | No spin-up drag, spring-back or aircraft pitch |
 | Constant orifice, no metering pin | Addressed in M2 |
 | Linear tyre, constant polytropic index (1.35), rigid airframe | Simplifications of real behaviour |
-| 6 ft/s case uses the landing mass | CS 25.473 pairs 6 ft/s with the design take-off mass; planned for M3 |
+| 6 ft/s case uses the landing mass | CS 25.473 pairs 6 ft/s with the design take-off mass; not yet covered |
 
 Full equations, assumptions and parameters: [`docs/m1_spec.md`](docs/m1_spec.md).
 
@@ -104,10 +104,34 @@ Questions investigated, with results in [`docs/m2_metering_pin.md`](docs/m2_mete
 - How many pin points are worth having?
 - Is a shaped pin worth it, and should different operators have different pins?
 
+## Surrogate model (Milestone 3)
+A Gaussian-process surrogate predicts the peak ground force from four inputs, trained on 300 simulated landings chosen by Latin hypercube sampling and tested on 50 landings it had not seen. All landings use the Milestone 2 pin.
+
+| Input | Training range |
+| --- | --- |
+| Sink rate | 1.0 to 3.7 m/s |
+| Landing mass | 50 to 70 t |
+| Gas pre-charge | 0.8 to 1.2 × design |
+| Orifice area | 0.8 to 1.2 × design |
+
+| Model | Typical error (RMSE) | Worst error | Test landings inside the 95% range |
+| --- | --- | --- | --- |
+| Quadratic response surface | 12.8 kN | 34.1 kN | – |
+| Gaussian process | **1.3 kN** | **4.3 kN** | 96% |
+
+| Test landings | Beyond the training range |
+| --- | --- |
+| ![Predicted against simulated peak force](figures/m3_predicted_vs_simulated.png) | ![Prediction and 95% range beyond 3.7 m/s](figures/m3_outside_range.png) |
+
+**When to use it:** to screen many landings or give a fast first answer with an uncertainty range, with all four inputs inside the training range. **When not to:** outside that range, where the 95% range widens sharply, or for a final answer, which needs the full model. Accuracy is measured against the simulation, not real data. One training landing that exceeded the tyre deflection limit was excluded.
+
+Method, results and questions investigated: [`docs/m3_surrogate.md`](docs/m3_surrogate.md).
+
 ## How to run
 1. MATLAB with Simulink and Stateflow. Built and tested in R2026b; the `.slx` files may not open in earlier releases. The pin optimisation also needs Optimization Toolbox.
 2. Open this folder in MATLAB and run `run_m1_checks`. It prints the results, draws the plots and compares the Simulink model with the reference.
 3. Run `run_m2_checks` for the metering pin model, and `m2_results` for the comparison with the fixed orifice.
+4. Run `m3_fit` to fit and test the surrogates from the saved landings. `m3_sweep` regenerates the landings and takes several minutes. Milestone 3 needs Statistics and Machine Learning Toolbox.
 
 To run the Simulink model at another sink rate, set `V` in m/s first, for example `V = 1.83;`. Use `clear V` to return to the 10 ft/s default.
 
@@ -130,6 +154,10 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 | `m2_pin_final.csv` | Chosen pin, as multiples of the M1 orifice area |
 | `m2_pin.csv`, `m2_tradeoff_pins.csv` | Other optimised pins |
 | `docs/m1_spec.md` | Milestone 1 model description |
+| `run_case.m` | One landing with any sink rate, mass, gas pre-charge and orifice area |
+| `m3_sweep.m`, `m3_look.m`, `m3_fit.m` | Landing sweep, first look at the data, surrogate fitting and testing |
+| `m3_train.csv`, `m3_test.csv` | Simulated landings: inputs, peak force, stroke, tyre deflection, bottoming flag |
+| `docs/m3_surrogate.md` | Milestone 3 method, questions and results |
 | `docs/m2_metering_pin.md` | Milestone 2 method, questions and results |
 | `figures/` | Plots and model screenshots |
 
@@ -137,6 +165,8 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 The initial MATLAB reference, force-law functions, check script and documentation were written with AI assistance. I then worked through the equations in my own time-stepping scripts (`my_drop*.m`) and built the Simulink model myself, with AI used for guidance and review.
 
 For Milestone 2, I wrote the pin force law and worked through the optimisation with AI guidance and partly completed script templates, and built the pin into Simulink myself in the same way. `m2_tradeoff.m`, `m2_questions.m`, `m2_results.m` and `docs/m2_metering_pin.md` were written by AI from questions and results in that work.
+
+For Milestone 3, I wrote the majority of sweep and fitting scripts with AI-provided assistance. `docs/m3_surrogate.md` was written by AI from those results.
 
 ## Author
 Ben Pang. MSc Aerospace Vehicle Design, Cranfield University.
