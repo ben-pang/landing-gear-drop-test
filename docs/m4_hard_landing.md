@@ -97,8 +97,9 @@ The miss above was cleared without warning. A borderline band now sits between 9
 
 - **No missed overloads in 407 simulated overloaded landings.**
 - The inspect and borderline shares are close to the ± 10% test, because the decision depends only on the estimated sink rate and the assumed range. Only the true loads change: more landings are overloaded (407 against 367).
-- Without the borderline band, an earlier check outside the repository scripts (± 15% gears, 0.1 m/s steps) cleared 4 of 211 overloaded landings.
-- This supports the band on landings it was not tuned to, but only up to ± 15%. Gears in worse condition than that have not been tested.
+- **16 of the 407 overloaded landings were not flagged for inspection.** Without the band they would all have been cleared; the band marked all 16 as borderline.
+- This supports the band for typical gears within ± 15%, on landings it was not tuned to, but **not for the worst corner** of that range. Few random gears land near it. A gear with gas pre-charge 1.15 and orifice 0.85 × design has a true load of about 422 kN at 2.70 m/s and 430 kN at 2.75 m/s, both over the limit, where the method assumes ± 10% and mostly clears the landing. In a separate check of that gear (200 landings at each sink rate, outside the repository scripts), about 98% were cleared at 2.70 m/s and 44% at 2.75 m/s.
+- Gears outside ± 15% have not been tested.
 
 ![Share of landings flagged with simulated gears within ± 15% and an assumed ± 10%](../figures/m4_validation_wide.png)
 
