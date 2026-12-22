@@ -14,7 +14,7 @@ A two-mass model of an oleo-pneumatic main landing gear in a drop test, built in
 | M1 | Drop test model, Stateflow strut lock, verification | Complete |
 | M2 | Metering pin optimisation (`fmincon`) | Complete |
 | M3 | Load sweep and surrogate model (`fitrgp`) | Complete |
-| M4 | Hard-landing assessment demo | Planned |
+| M4 | Hard-landing assessment demo | Complete |
 
 ## Model
 Two masses, the aircraft's share above the strut and the wheels below it, are joined by the shock strut, with the tyre underneath.
@@ -127,11 +127,26 @@ A Gaussian-process surrogate predicts the peak ground force from four inputs, tr
 
 Method, results and questions investigated: [`docs/m3_surrogate.md`](docs/m3_surrogate.md).
 
+## Hard-landing assessment (Milestone 4)
+After a reported hard landing, the sink rate is estimated from synthetic radio altitude data, and the surrogate turns it into a peak gear load with uncertainty. The gear is flagged for inspection if the 95th percentile of the load exceeds the 421 kN limit, and as borderline, needing a full calculation, if it is within 5% below the limit. Gas pre-charge and orifice area are treated as unknown within ± 10% of design.
+
+![Share of landings flagged for inspection or as borderline against true sink rate](figures/m4_validation_band.png)
+
+Tested on 600 synthetic landings with known answers, each with its own recorder noise and gear condition:
+- No landing below 2.85 m/s was flagged for inspection, and every landing from 2.95 m/s was. The limit landing is 3.05 m/s.
+- **No missed overloads in 367 simulated overloaded landings.** Without the borderline band, one got through: a gear near the worst corner of the assumed range, 1 kN over the limit. The band sends landings from about 2.70 to 2.90 m/s, about 100 of 600, for a full calculation instead of grounding more aircraft.
+- An earlier version that assumed the gear was exactly as designed would clear a gear with a 10% smaller orifice that was 8 kN over the limit. Near the design point the surrogate also reads about 6 kN high while stating ± 3 kN (95%).
+
+**Limits:** synthetic data from the same model that judges it; a steady descent with no flare; symmetric landings only; the method is only as safe as the assumed range of gear condition.
+
+Method, results and questions investigated: [`docs/m4_hard_landing.md`](docs/m4_hard_landing.md).
+
 ## How to run
 1. MATLAB with Simulink and Stateflow. Built and tested in R2026b; the `.slx` files may not open in earlier releases. The pin optimisation also needs Optimization Toolbox.
 2. Open this folder in MATLAB and run `run_m1_checks`. It prints the results, draws the plots and compares the Simulink model with the reference.
 3. Run `run_m2_checks` for the metering pin model, and `m2_results` for the comparison with the fixed orifice.
 4. Run `m3_fit` to fit and test the surrogates from the saved landings. `m3_sweep` regenerates the landings and takes several minutes. Milestone 3 needs Statistics and Machine Learning Toolbox.
+5. For Milestone 4, run `m4_make_data`, `m4_estimate` and `m4_assess` for one example landing, and `m4_validate` for the full test (several minutes).
 
 To run the Simulink model at another sink rate, set `V` in m/s first, for example `V = 1.83;`. Use `clear V` to return to the 10 ft/s default.
 
@@ -157,6 +172,11 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 | `run_case.m` | One landing with any sink rate, mass, gas pre-charge and orifice area |
 | `m3_sweep.m`, `m3_look.m`, `m3_fit.m` | Landing sweep, first look at the data, surrogate fitting and testing |
 | `m3_train.csv`, `m3_test.csv` | Simulated landings: inputs, peak force, stroke, tyre deflection, bottoming flag |
+| `make_recording.m`, `estimate_sink.m`, `assess_load.m` | Synthetic radio altitude; sink rate estimate; load estimate and inspection decision |
+| `m4_make_data.m`, `m4_estimate.m`, `m4_assess.m` | One example landing, step by step |
+| `m4_validate.m` | Test of the method over 600 synthetic landings |
+| `m4_accel.csv`, `m4_radalt.csv` | Synthetic recorder data for the example landing |
+| `docs/m4_hard_landing.md` | Milestone 4 method, validation and limitations |
 | `docs/m3_surrogate.md` | Milestone 3 method, questions and results |
 | `docs/m2_metering_pin.md` | Milestone 2 method, questions and results |
 | `figures/` | Plots and model screenshots |
@@ -167,6 +187,8 @@ The initial MATLAB reference, force-law functions, check script and documentatio
 For Milestone 2, I wrote the pin force law and worked through the optimisation with AI guidance and partly completed script templates, and built the pin into Simulink myself in the same way. `m2_tradeoff.m`, `m2_questions.m`, `m2_results.m` and `docs/m2_metering_pin.md` were written by AI from questions and results in that work.
 
 For Milestone 3, I wrote the majority of sweep and fitting scripts with AI-provided assistance. `docs/m3_surrogate.md` was written by AI from those results.
+
+For Milestone 4, I wrote the scripts and functions with AI-provided assistance. Two weaknesses in the first validation were found by an AI review and then fixed. `docs/m4_hard_landing.md` was written by AI from those results.
 
 ## Author
 Ben Pang. MSc Aerospace Vehicle Design, Cranfield University.
