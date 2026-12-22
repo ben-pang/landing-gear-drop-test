@@ -134,7 +134,7 @@ After a reported hard landing, the sink rate is estimated from synthetic radio a
 
 Tested on 600 synthetic landings with known answers, each with its own recorder noise and gear condition:
 - No landing below 2.85 m/s was flagged for inspection, and every landing from 2.95 m/s was. The limit landing is 3.05 m/s.
-- **No missed overloads in 367 simulated overloaded landings.** Without the borderline band, one got through: a gear near the worst corner of the assumed range, 1 kN over the limit. The band sends landings from about 2.70 to 2.90 m/s, about 100 of 600, for a full calculation instead of grounding more aircraft.
+- **No missed overloads in 367 simulated overloaded landings**, and none in 407 in a fresh repeat with gears in worse condition (± 15%) than the method assumes. Without the borderline band, one got through: a gear near the worst corner of the assumed range, 1 kN over the limit. The band sends landings from about 2.70 to 2.90 m/s, about 100 of 600, for a full calculation instead of grounding more aircraft.
 - An earlier version that assumed the gear was exactly as designed would clear a gear with a 10% smaller orifice that was 8 kN over the limit. Near the design point the surrogate also reads about 6 kN high while stating ± 3 kN (95%).
 
 **Limits:** synthetic data from the same model that judges it; a steady descent with no flare; symmetric landings only; the method is only as safe as the assumed range of gear condition.
@@ -175,6 +175,7 @@ To run the Simulink model at another sink rate, set `V` in m/s first, for exampl
 | `make_recording.m`, `estimate_sink.m`, `assess_load.m` | Synthetic radio altitude; sink rate estimate; load estimate and inspection decision |
 | `m4_make_data.m`, `m4_estimate.m`, `m4_assess.m` | One example landing, step by step |
 | `m4_validate.m` | Test of the method over 600 synthetic landings |
+| `m4_validate_wide.m` | The same test with gears in worse condition than the method assumes |
 | `m4_accel.csv`, `m4_radalt.csv` | Synthetic recorder data for the example landing |
 | `docs/m4_hard_landing.md` | Milestone 4 method, validation and limitations |
 | `docs/m3_surrogate.md` | Milestone 3 method, questions and results |

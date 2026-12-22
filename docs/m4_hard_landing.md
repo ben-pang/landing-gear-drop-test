@@ -88,7 +88,19 @@ The miss above was cleared without warning. A borderline band now sits between 9
 - **Cost:** about 100 of the 600 landings need a full calculation. No more aircraft are flagged for physical inspection.
 - A miss is still possible if a gear's true load exceeds the limit while the upper bound is below 400 kN: a gear worse than the assumed range, or a surrogate error larger than 5%.
 
-**How safe the method is depends on the assumed range.** In a separate check (0.1 m/s steps, not in the repository scripts), simulated gears within ± 15% assessed with an assumed ± 10% gave 4 missed overloads in 211 without the borderline band. In a repeat with the band and new random landings, 9 of 414 overloaded landings were not flagged for inspection, but all 9 were borderline, so none was cleared.
+**How safe the method is depends on the assumed range.** `m4_validate_wide.m` repeats the test with fresh random landings (`rng(12)`) and simulated gears within ± 15% of design, while the method still assumes ± 10%:
+
+| True sink rate | 2.70 | 2.75 | 2.80 | 2.85 | 2.90 | 2.95 to 3.40 m/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Inspect | 0% | 0% | 0% | 18% | 90% | 100% |
+| Borderline | 0% | 68% | 100% | 82% | 10% | 0% |
+
+- **No missed overloads in 407 simulated overloaded landings.**
+- The inspect and borderline shares are close to the ± 10% test, because the decision depends only on the estimated sink rate and the assumed range. Only the true loads change: more landings are overloaded (407 against 367).
+- Without the borderline band, an earlier check outside the repository scripts (± 15% gears, 0.1 m/s steps) cleared 4 of 211 overloaded landings.
+- This supports the band on landings it was not tuned to, but only up to ± 15%. Gears in worse condition than that have not been tested.
+
+![Share of landings flagged with simulated gears within ± 15% and an assumed ± 10%](../figures/m4_validation_wide.png)
 
 ## 4. Choice of bound
 
